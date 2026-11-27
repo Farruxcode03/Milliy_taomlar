@@ -7,10 +7,15 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 public class Main {
-    private static final int PORT = 8080;
+    private static final int PORT = Integer.parseInt(envOr("PORT", "8080"));
     private static final String DB_URL = envOr("DB_URL", "jdbc:postgresql://localhost:5432/library_db");
     private static final String DB_USER = envOr("DB_USER", "postgres");
     private static final String DB_PASSWORD = envOr("DB_PASSWORD", "postgres");
@@ -27,7 +32,7 @@ public class Main {
         server.setExecutor(null);
         server.start();
 
-        System.out.println("Oltin Qozon (PostgreSQL) ishga tushdi: http://localhost:" + PORT);
+        System.out.println("Oltin Qozon (PostgreSQL) ishga tushdi: port " + PORT);
     }
 
     private static String envOr(String key, String fallback) {
@@ -46,7 +51,7 @@ public class Main {
                 payload TEXT NOT NULL,
                 updated_at BIGINT NOT NULL
             )
-        """;
+            """;
         try (Connection conn = getConnection(); Statement st = conn.createStatement()) {
             st.execute(sql);
             System.out.println("PostgreSQL tayyor: oltin_qozon_state jadvali tekshirildi.");
@@ -71,7 +76,7 @@ public class Main {
 
         if (!Files.exists(INDEX_FILE)) {
             sendText(ex, 404, "text/plain; charset=UTF-8",
-                    "index.html topilmadi. Faylni D:\\Frontend.studia\\Kutubxona ichiga saqlang.");
+                    "index.html topilmadi. Faylni loyiha ildiziga joylang.");
             return;
         }
 
@@ -85,8 +90,11 @@ public class Main {
 
     private static void handleHealth(HttpExchange ex) throws IOException {
         if (handleCors(ex)) return;
-        try (Connection conn = getConnection(); Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT 1")) {
-            sendText(ex, 200, "application/json; charset=UTF-8", "{\"status\":\"ok\",\"db\":\"postgresql\"}");
+        try (Connection conn = getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT 1")) {
+            sendText(ex, 200, "application/json; charset=UTF-8",
+                    "{\"status\":\"ok\",\"db\":\"postgresql\"}");
         } catch (Exception e) {
             sendText(ex, 500, "application/json; charset=UTF-8",
                     "{\"status\":\"error\",\"error\":\"" + escapeJson(e.getMessage()) + "\"}");
@@ -99,7 +107,8 @@ public class Main {
         if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8).trim();
             if (body.isEmpty() || body.equals("null")) {
-                sendText(ex, 400, "application/json; charset=UTF-8", "{\"error\":\"Bo'sh ma'lumot yuborildi\"}");
+                sendText(ex, 400, "application/json; charset=UTF-8",
+                        "{\"error\":\"Bo'sh ma'lumot yuborildi\"}");
                 return;
             }
 
@@ -108,7 +117,7 @@ public class Main {
                 VALUES (1, ?, ?)
                 ON CONFLICT (id) DO UPDATE
                 SET payload = EXCLUDED.payload, updated_at = EXCLUDED.updated_at
-            """;
+                """;
             try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(upsertSql)) {
                 ps.setString(1, body);
                 ps.setLong(2, System.currentTimeMillis());
@@ -122,7 +131,9 @@ public class Main {
         }
 
         String selectSql = "SELECT payload FROM oltin_qozon_state WHERE id = 1";
-        try (Connection conn = getConnection(); Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(selectSql)) {
+        try (Connection conn = getConnection();
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(selectSql)) {
             if (rs.next()) {
                 String payload = rs.getString("payload");
                 sendText(ex, 200, "application/json; charset=UTF-8", payload);
@@ -152,3 +163,11 @@ public class Main {
         }
     }
 }
+```[cite: 9]
+
+### Keyingi qadamlar
+
+* GitHub’dagi `Main.java` ni shu kod bilan almashtiring va `Dockerfile.txt` o‘rniga **`Dockerfile`** (`.txt` siz) turganiga ishonch hosil qiling[cite: 7, 9].
+* Render’da **Docker** muhitida ishlaydigan servisni ishga tushiring va **Environment** bo‘limiga `DB_URL` (`?sslmode=require` bilan), `DB_USER`, `DB_PASSWORD` qiymatlarini kiriting.
+
+`Main.java` ni yangilab deploy qilganingizdan keyin Render logida nima chiqishini yozib yuboring — tekshirib beraman.
