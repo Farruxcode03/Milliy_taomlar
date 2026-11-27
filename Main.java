@@ -163,11 +163,5 @@ public class Main {
         }
     }
 }
-```[cite: 9]
 
-### Keyingi qadamlar
 
-* GitHub’dagi `Main.java` ni shu kod bilan almashtiring va `Dockerfile.txt` o‘rniga **`Dockerfile`** (`.txt` siz) turganiga ishonch hosil qiling[cite: 7, 9].
-* Render’da **Docker** muhitida ishlaydigan servisni ishga tushiring va **Environment** bo‘limiga `DB_URL` (`?sslmode=require` bilan), `DB_USER`, `DB_PASSWORD` qiymatlarini kiriting.
-
-`Main.java` ni yangilab deploy qilganingizdan keyin Render logida nima chiqishini yozib yuboring — tekshirib beraman.
